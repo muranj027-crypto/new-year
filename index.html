@@ -354,6 +354,24 @@
     .bg-dot:hover { background: rgba(255, 255, 255, 0.7); }
     .bg-dot.active { width: 26px; background: var(--gold); box-shadow: 0 0 12px rgba(255, 200, 90, 0.5); }
     .bg-dot:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .bg-nav { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .bg-arrow {
+      width: 34px; height: 34px; padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 210, 140, 0.45);
+      background: rgba(8, 10, 22, 0.45);
+      -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+      color: #ffe3a8;
+      font-size: 22px; line-height: 1;
+      font-family: var(--serif);
+      display: grid; place-items: center;
+      cursor: pointer; pointer-events: auto;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .bg-arrow:hover { background: rgba(255, 210, 140, 0.22); }
+    .bg-arrow:active { transform: scale(0.92); }
+    .bg-arrow:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
     .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
     .tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: -2px; }
@@ -881,7 +899,11 @@
         <p class="count-newyear" id="newYearBanner" hidden>新年快乐 · 羊年大吉</p>
       </div>
 
-      <div class="bg-dots reveal" id="bgDots" style="--d:540ms" role="group" aria-label="切换背景"></div>
+      <div class="bg-nav reveal" style="--d:540ms" role="group" aria-label="切换背景">
+        <button class="bg-arrow" id="bgPrev" type="button" aria-label="上一张背景">‹</button>
+        <div class="bg-dots" id="bgDots"></div>
+        <button class="bg-arrow" id="bgNext" type="button" aria-label="下一张背景">›</button>
+      </div>
 
       <div class="actions reveal" style="--d:600ms">
         <button id="boomBtn" class="btn primary" type="button">放一场烟花</button>
@@ -1058,6 +1080,9 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
         }
         if (bgDefs.length < 2) bgDotsEl.style.display = 'none';
         else bgDotsEl.style.display = '';
+        const prev = $('bgPrev'), next = $('bgNext');
+        if (prev) prev.style.display = bgDefs.length < 2 ? 'none' : '';
+        if (next) next.style.display = bgDefs.length < 2 ? 'none' : '';
       }
 
       function showBg(i) {
@@ -1099,6 +1124,11 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
           b.addEventListener('click', function () { showBg(i); });
           bgDotsEl.appendChild(b);
         });
+      })();
+      (function initBgArrows() {
+        const prev = $('bgPrev'), next = $('bgNext');
+        if (prev) prev.addEventListener('click', function () { showBg(bgIndex - 1); });
+        if (next) next.addEventListener('click', function () { showBg(bgIndex + 1); });
       })();
 
       /* ================= 画布与手写层 ================= */
