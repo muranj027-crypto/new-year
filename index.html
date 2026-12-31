@@ -204,10 +204,14 @@
     /* ---------------- 主舞台 ---------------- */
     .stage {
       position: relative; z-index: 4;
-      min-height: 100vh; min-height: 100svh;
+      min-height: 0;
+      height: 100vh;
+      height: 100svh;
+      height: 100dvh;
+      height: var(--app-h, 100dvh);
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
       text-align: center;
-      padding: clamp(14px, 3vh, 30px) 18px calc(clamp(12px, 2.4vh, 24px) + env(safe-area-inset-bottom, 0px));
+      padding: clamp(14px, 2.6vh, 28px) calc(18px + env(safe-area-inset-right, 0px)) calc(clamp(14px, 2.4vh, 24px) + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px));
       pointer-events: none;
       transition: opacity 0.35s ease;
     }
@@ -409,7 +413,8 @@
 
     /* ---------------- 手写工具条 ---------------- */
     .write-bar {
-      position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      position: fixed; left: 50%;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px) + max(0px, 100vh - var(--app-h, 100vh)));
       transform: translateX(-50%);
       z-index: 8;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
@@ -454,7 +459,8 @@
 
     /* 轻提示 */
     .toast {
-      position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+      position: fixed; left: 50%;
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px) + max(0px, 100vh - var(--app-h, 100vh)));
       transform: translate(-50%, 10px);
       z-index: 9;
       max-width: calc(100vw - 32px);
@@ -541,7 +547,7 @@
     .name-gate {
       position: fixed; inset: 0; z-index: 72;
       display: flex; align-items: center; justify-content: center;
-      padding: 22px;
+      padding: clamp(14px, 4vw, 22px);
       background: rgba(4, 5, 12, 0.74);
       -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
     }
@@ -550,6 +556,7 @@
       position: relative;
       width: min(380px, 100%);
       max-height: min(88vh, 660px);
+      max-height: min(86dvh, 660px);
       overflow-y: auto;
       scrollbar-width: none;
       padding: 28px 24px 20px;
@@ -616,18 +623,16 @@
 
     /* ---------------- 背景音乐按钮 ---------------- */
     .music-btn {
-      position: fixed;
-      top: calc(12px + env(safe-area-inset-top, 0px));
-      right: 12px;
-      z-index: 9;
-      width: 34px; height: 34px;
+      position: relative;
+      flex: none;
+      width: 30px; height: 30px;
       padding: 0;
       border-radius: 50%;
       border: 1px solid rgba(255, 210, 140, 0.45);
       background: rgba(8, 10, 22, 0.55);
       -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
       color: #ffe3a8;
-      font-size: 16px; line-height: 1;
+      font-size: 15px; line-height: 1;
       display: grid; place-items: center;
       cursor: pointer; pointer-events: auto;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
@@ -724,6 +729,22 @@
       .btn { padding: 10px 20px; }
       .sub { letter-spacing: 0.16em; }
       .wb-tip { display: none; }
+      .topline { gap: 8px; }
+      .pill { font-size: 0.72rem; letter-spacing: 0.1em; text-indent: 0.1em; padding: 4px 11px 4px 12px; }
+      .eyebrow { font-size: 0.6rem; letter-spacing: 0.24em; text-indent: 0.24em; }
+      .bottom { gap: 6px; }
+      .top { gap: 6px; }
+      .actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        width: min(100%, 360px);
+        gap: 8px;
+      }
+      .actions .btn { width: 100%; padding: 11px 8px; font-size: 0.82rem; letter-spacing: 0.08em; white-space: nowrap; min-width: 0; }
+      .actions .btn.small { padding: 10px 8px; font-size: 0.78rem; }
+      .hint { display: none; }
+      .countdown { gap: 10px; }
+      .write-bar { max-width: calc(100vw - 28px); }
     }
     @media (max-width: 720px) {
       .moon { display: none; }
@@ -825,6 +846,7 @@
       <header class="topline reveal" style="--d:0ms">
         <span class="pill" id="yearPill">2027 · 丁未羊年</span>
         <p class="eyebrow">HAPPY NEW YEAR</p>
+        <button class="music-btn" id="musicBtn" type="button" aria-pressed="true" aria-label="关闭背景音乐">♪</button>
       </header>
 
       <div class="title-row">
@@ -871,7 +893,8 @@
     </span>
     <button class="wb-btn" id="undoBtn" type="button">撤销</button>
     <button class="wb-btn" id="clearBtn" type="button">清空</button>
-    <button class="wb-btn primary" id="doneBtn" type="button">完成</button>
+    <button class="wb-btn" id="doneBtn" type="button">贴图上</button>
+    <button class="wb-btn primary" id="fireBtn" type="button">写成烟花</button>
   </div>
 
   <div class="modal" id="fortuneModal" role="dialog" aria-modal="true"
@@ -924,15 +947,13 @@
         <b>玩法</b>
         <p>· 点星空：放烟花，会炸成文字或小图案，颜色随机</p>
         <p>· 点小红灯笼：猜灯谜</p>
-        <p>· 写祝福：在天空上手写，可保存成图片</p>
+        <p>· 写祝福：手写后可「贴图上」，或「写成烟花」绽放</p>
         <p>· 底部按钮：抽一支羊年签；右上角 ♪ 开关背景音乐</p>
       </div>
       <button class="name-skip" id="nameSkip" type="button">先不写，随便看看</button>
       <p class="name-foot">本页面仅供娱乐 · 祝你新年快乐</p>
     </div>
   </div>
-
-  <button class="music-btn" id="musicBtn" type="button" aria-pressed="true" aria-label="关闭背景音乐">♪</button>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1120,7 +1141,16 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
         for (let i = 0; i < strokes.length; i++) paintStroke(nctx, strokes[i]);
       }
 
+      /* 手机浏览器底部工具栏会盖住页面：按可视区域高度（visualViewport）来撑满，别依赖 100vh */
+      function updateAppHeight() {
+        const vv = window.visualViewport;
+        const vh = (vv && Math.abs(vv.scale - 1) < 0.01 && vv.height) ? vv.height : window.innerHeight;
+        const h = Math.round(vh || 0);
+        if (h > 0) document.documentElement.style.setProperty('--app-h', h + 'px');
+      }
+
       function resize() {
+        updateAppHeight();
         const prevW = W, prevH = H;
         DPR = Math.min(window.devicePixelRatio || 1, 2);
         W = window.innerWidth;
@@ -1462,6 +1492,12 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
             const maxH = Math.min(avail * 0.44, H * 0.16);
             if (h > maxH) { h = maxH; w = h * shape.aspect; }
           }
+        } else if (shape.kind === 'note') {
+          /* 手写祝福变成烟花：尽量保持原来写的大小，超出屏幕再等比缩小 */
+          h = clamp(shape.h, 42, Math.min(avail * 0.5, H * 0.22));
+          w = h * shape.aspect;
+          const maxW = Math.min(W * 0.88, 760);
+          if (w > maxW) { w = maxW; h = w / shape.aspect; }
         } else {
           h = Math.min(H * 0.105, W * 0.2, 90);
           w = h * shape.aspect;
@@ -1978,7 +2014,7 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
         $('writeBar').hidden = false;
         $('writeBtn').textContent = '完成书写';
         $('writeBtn').setAttribute('aria-pressed', 'true');
-        toast('在天空上写下你的祝福吧');
+        toast('在天空上写下祝福，写完可「贴图上」或「写成烟花」');
       }
       function exitWriting() {
         if (!writing) return;
@@ -1988,12 +2024,80 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
         $('writeBar').hidden = true;
         $('writeBtn').textContent = '写祝福';
         $('writeBtn').setAttribute('aria-pressed', 'false');
-        if (strokes.length) toast('祝福已写上天空，点「保存图片」收藏');
+        if (strokes.length) toast('祝福已贴上天空，点「保存图片」收藏');
+      }
+
+      /* 把当前手写笔画采样成粒子形状，给「写成烟花」用 */
+      function buildNoteShape() {
+        if (!strokes.length) return null;
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let i = 0; i < strokes.length; i++) {
+          const pts = strokes[i].pts;
+          for (let k = 0; k < pts.length; k++) {
+            const p = pts[k];
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+          }
+        }
+        if (!isFinite(minX)) return null;
+        const ow = maxX - minX, oh = maxY - minY;
+        if (ow < 8 && oh < 8) return null;
+        const pad = 8;
+        const w = Math.max(8, Math.ceil(ow + pad * 2));
+        const h = Math.max(8, Math.ceil(oh + pad * 2));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#fff';
+        c.strokeStyle = '#fff';
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.save();
+        c.translate(-(minX - pad), -(minY - pad));
+        for (let i = 0; i < strokes.length; i++) {
+          const s = strokes[i];
+          if (!s.pts.length) continue;
+          const lw = Math.max(4, s.width * 1.15);
+          if (s.pts.length === 1) {
+            c.beginPath();
+            c.arc(s.pts[0].x, s.pts[0].y, lw / 2, 0, TAU);
+            c.fill();
+          } else {
+            c.beginPath();
+            tracePath(c, s.pts);
+            c.lineWidth = lw;
+            c.stroke();
+          }
+        }
+        c.restore();
+        const res = sampleShape(cv, 3, 1400);
+        if (!res || res.pts.length < 12) return null;
+        return {
+          kind: 'note', text: '手写祝福', palettes: TEXT_PALETTES,
+          aspect: res.aspect, pts: res.pts,
+          w: ow, h: oh,
+          x: (minX + maxX) / 2, y: (minY + maxY) / 2
+        };
+      }
+
+      function fireFromNote() {
+        if (!strokes.length) { toast('先写下祝福，再放成烟花'); return; }
+        const sh = buildNoteShape();
+        if (!sh) { toast('写得太少了，再多写一点再放'); return; }
+        strokes.length = 0;
+        currentStroke = null;
+        redrawNote();
+        exitWriting();
+        launchShapedRocket(sh.x, sh.y, sh);
+        toast('祝福变成烟花啦');
       }
       $('writeBtn').addEventListener('click', function () {
         if (writing) exitWriting(); else enterWriting();
       });
       $('doneBtn').addEventListener('click', exitWriting);
+      $('fireBtn').addEventListener('click', fireFromNote);
       $('undoBtn').addEventListener('click', function () {
         if (currentStroke) return;
         if (strokes.length) { strokes.pop(); redrawNote(); }
@@ -2559,10 +2663,28 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
         }
       }
 
+      /* 11MB 的 data: URL 超过 Chrome/Edge 的 URL 长度限制（约 2MB）会加载失败，
+         先用 atob 转成 Blob URL，再把同一个音频交给 <audio> */
+      function dataUriToBlobUrl(uri) {
+        const comma = uri.indexOf(',');
+        if (comma < 0) return uri;
+        const head = uri.slice(0, comma);
+        const m = /data:([^;,]+)/.exec(head);
+        const bin = atob(uri.slice(comma + 1));
+        const len = bin.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(new Blob([bytes], { type: m ? m[1] : 'audio/mpeg' }));
+      }
+
       function ensureAudio() {
         if (BGM_SRC) {
           if (!bgmAudio) {
-            bgmAudio = new Audio(BGM_SRC);
+            let srcUrl = BGM_SRC;
+            if (/^data:audio\//i.test(srcUrl)) {
+              try { srcUrl = dataUriToBlobUrl(srcUrl); } catch (err) { srcUrl = BGM_SRC; }
+            }
+            bgmAudio = new Audio(srcUrl);
             bgmAudio.loop = true;
             bgmAudio.preload = 'auto';
             bgmAudio.volume = 0.45;
@@ -2681,10 +2803,10 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
       function layoutLanterns() {
         if (!lanternBtns || !lanternBtns.length) return;
         const z = skyZone();
-        const spots = [[0.11, 0.06], [0.89, 0.30], [0.12, 0.58]];
+        const spots = [[0.16, 0.06], [0.84, 0.30], [0.16, 0.58]];
         for (let i = 0; i < lanternBtns.length; i++) {
           const sp = spots[i % spots.length];
-          const x = clamp(W * sp[0], 26, W - 26);
+          const x = clamp(W * sp[0], 44, W - 44);
           const y = z.top + (z.bottom - z.top) * sp[1];
           lanternBtns[i].style.left = x + 'px';
           lanternBtns[i].style.top = y + 'px';
@@ -2824,6 +2946,10 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
 
       /* ================= 启动 ================= */
       window.addEventListener('resize', resize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () { updateAppHeight(); layoutLanterns(); });
+      }
+      window.addEventListener('orientationchange', function () { updateAppHeight(); layoutLanterns(); });
       resize();
       initDust();
       ensureShapes();
