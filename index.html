@@ -316,6 +316,18 @@
       color: rgba(255, 222, 165, 0.82);
     }
     .countdown { display: inline-flex; align-items: baseline; justify-content: center; gap: clamp(8px, 2vw, 16px); font-family: var(--serif); }
+    .countdown[hidden], .count-newyear[hidden] { display: none; }
+    .count-newyear {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(1.5rem, 4.2vw, 2rem);
+      line-height: 1.2;
+      letter-spacing: 0.08em;
+      background: linear-gradient(180deg, #fff7dd, #ffc24d);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(255, 150, 50, 0.35));
+    }
     .unit { display: inline-flex; align-items: baseline; gap: 2px; }
     .unit b {
       font-size: clamp(0.98rem, 2.3vw, 1.22rem);
@@ -860,12 +872,13 @@
     <div class="bottom">
       <div class="count-row reveal" style="--d:460ms">
         <p class="count-label" id="countLabel">距离 2027 新年还有</p>
-        <div class="countdown" role="timer" aria-live="off">
+        <div class="countdown" id="countdownBox" role="timer" aria-live="off">
           <div class="unit"><b id="days">00</b><small>天</small></div>
           <div class="unit"><b id="hours">00</b><small>时</small></div>
           <div class="unit"><b id="minutes">00</b><small>分</small></div>
           <div class="unit"><b id="seconds">00</b><small>秒</small></div>
         </div>
+        <p class="count-newyear" id="newYearBanner" hidden>新年快乐 · 羊年大吉</p>
       </div>
 
       <div class="bg-dots reveal" id="bgDots" style="--d:540ms" role="group" aria-label="切换背景"></div>
@@ -2328,6 +2341,8 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
       /* ================= 年份、干支与倒计时 ================= */
       const yearPill = $('yearPill');
       const countLabel = $('countLabel');
+      const countdownBox = $('countdownBox');
+      const newYearBanner = $('newYearBanner');
       const dEl = $('days'), hEl = $('hours'), mEl = $('minutes'), sEl = $('seconds');
       const GAN = '甲乙丙丁戊己庚辛壬癸';
       const ZHI = '子丑寅卯辰巳午未申酉戌亥';
@@ -2351,6 +2366,7 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
 
       let target = nextNewYear();
       let midnightDone = false;
+      let newYearCelebrated = false;
 
       function bigCelebration() {
         document.body.classList.add('celebrate');
@@ -2369,10 +2385,15 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
 
       function updateCountdown() {
         const now = new Date();
+        /* 过年模式：1 月 1 日 0 点 ~ 1 月 4 日 0 点（元旦三天），倒计时换成新年祝福 */
+        const jan1This = new Date(now.getFullYear(), 0, 1);
+        const jan4This = new Date(now.getFullYear(), 0, 4);
+        const newYearMode = now >= jan1This && now < jan4This;
         let diff = target - now;
         if (diff <= 0) {
           if (!midnightDone) {
             midnightDone = true;
+            newYearCelebrated = true;
             bigCelebration();
             refreshYearPill();
             setTimeout(function () { midnightDone = false; }, 4000);
@@ -2380,12 +2401,27 @@ window.BGM_SRC = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc
           target = new Date(target.getFullYear() + 1, 0, 1);
           diff = target - now;
         }
-        const total = Math.max(0, Math.floor(diff / 1000));
-        dEl.textContent = pad2(Math.floor(total / 86400));
-        hEl.textContent = pad2(Math.floor((total % 86400) / 3600));
-        mEl.textContent = pad2(Math.floor((total % 3600) / 60));
-        sEl.textContent = pad2(total % 60);
-        countLabel.textContent = '距离 ' + target.getFullYear() + ' 新年还有';
+        if (newYearMode) {
+          countLabel.textContent = zodiacLabel(now.getFullYear());
+          const i12n = ((now.getFullYear() - 4) % 12 + 12) % 12;
+          newYearBanner.textContent = '新年快乐 · ' + ANIMALS[i12n] + '年大吉';
+          countdownBox.hidden = true;
+          newYearBanner.hidden = false;
+          /* 元旦当天打开页面，也要放一场大烟花（等入场弹窗结束） */
+          if (!newYearCelebrated && introDone) {
+            newYearCelebrated = true;
+            bigCelebration();
+          }
+        } else {
+          countdownBox.hidden = false;
+          newYearBanner.hidden = true;
+          const total = Math.max(0, Math.floor(diff / 1000));
+          dEl.textContent = pad2(Math.floor(total / 86400));
+          hEl.textContent = pad2(Math.floor((total % 86400) / 3600));
+          mEl.textContent = pad2(Math.floor((total % 3600) / 60));
+          sEl.textContent = pad2(total % 60);
+          countLabel.textContent = '距离 ' + target.getFullYear() + ' 新年还有';
+        }
       }
 
       refreshYearPill();
